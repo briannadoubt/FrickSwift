@@ -15,12 +15,23 @@ concurrency:
 
 jobs:
   macos:
-    name: macOS tests
+    name: macOS tests with protocol fixtures
     runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
           persist-credentials: false
-      - run: swift --version
-      - run: swift test
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          repository: briannadoubt/Frick
+          ref: 76bfc3cf755c9cd8003d41a68d696af9bec2583f
+          path: .ci-frick
+          persist-credentials: false
+      - name: Recreate the monorepo package and fixture layout
+        run: |
+          mkdir -p "$RUNNER_TEMP/frick-ci/packages/swift" "$RUNNER_TEMP/frick-ci/packages/protocol"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/frick-ci/packages/swift"
+          cp -R .ci-frick/packages/protocol/fixtures "$RUNNER_TEMP/frick-ci/packages/protocol/fixtures"
+      - working-directory: ${{ runner.temp }}/frick-ci/packages/swift
+        run: swift test
